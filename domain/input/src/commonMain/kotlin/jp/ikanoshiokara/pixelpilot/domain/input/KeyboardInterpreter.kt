@@ -45,11 +45,12 @@ class KeyboardInterpreter {
     private val states: MutableMap<ModifierKey, ModifierState> =
         ModifierKey.entries.associateWithTo(LinkedHashMap()) { ModifierState.OFF }
 
+    // 型は Kotlin のコレクションにする(JDK 21 の LinkedHashSet.reversed() に解決されると、古い実行環境で NoSuchMethodError になる)
     /** ホストに押下を送っている修飾キーの Usage(押した順)。 */
-    private val heldModifiers = LinkedHashSet<Int>()
+    private val heldModifiers: MutableSet<Int> = LinkedHashSet()
 
     /** 押下中のキーの Usage と、そのキーのために押した修飾キー(LATCHED だったもの)の Usage。 */
-    private val heldKeys = LinkedHashMap<Int, Set<Int>>()
+    private val heldKeys: MutableMap<Int, Set<Int>> = LinkedHashMap()
 
     /** 修飾キーごとの状態。 */
     val modifiers: Map<ModifierKey, ModifierState> get() = states.toMap()
@@ -116,8 +117,8 @@ class KeyboardInterpreter {
      * キー → 修飾キーの順に離す。
      */
     fun cancel(): List<InputEvent.Key> {
-        val events = heldKeys.keys.reversed().map { InputEvent.Key(it, pressed = false) } +
-            heldModifiers.reversed().map { InputEvent.Key(it, pressed = false) }
+        val events = heldKeys.keys.toList().asReversed().map { InputEvent.Key(it, pressed = false) } +
+            heldModifiers.toList().asReversed().map { InputEvent.Key(it, pressed = false) }
         heldKeys.clear()
         heldModifiers.clear()
         states.keys.forEach { states[it] = ModifierState.OFF }
