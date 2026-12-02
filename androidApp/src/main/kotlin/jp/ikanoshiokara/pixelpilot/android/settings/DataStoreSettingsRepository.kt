@@ -9,6 +9,9 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import jp.ikanoshiokara.pixelpilot.domain.settings.SettingsRepository
 import jp.ikanoshiokara.pixelpilot.model.settings.AppSettings
+import jp.ikanoshiokara.pixelpilot.model.settings.HostOs
+import jp.ikanoshiokara.pixelpilot.model.settings.HostSettings
+import jp.ikanoshiokara.pixelpilot.model.settings.KeyboardLayoutType
 import jp.ikanoshiokara.pixelpilot.model.settings.MouseSettings
 import jp.ikanoshiokara.pixelpilot.model.settings.ScrollDirection
 import kotlinx.coroutines.flow.Flow
@@ -32,12 +35,19 @@ class DataStoreSettingsRepository(context: Context) : SettingsRepository {
     override suspend fun updateAppSettings(transform: (AppSettings) -> AppSettings) {
         dataStore.edit { it.putAppSettings(transform(it.toAppSettings())) }
     }
+
+    override fun hostSettings(address: String): Flow<HostSettings> =
+        dataStore.data.map { it.toHostSettings(address) }.distinctUntilChanged()
+
+    override suspend fun updateHostSettings(address: String, transform: (HostSettings) -> HostSettings) {
+        dataStore.edit { it.putHostSettings(address, transform(it.toHostSettings(address))) }
+    }
 }
 
 /**
  * 設定の保存に使うキー。
  *
- * 共通の設定は項目の名前をそのままキーにする。ホストごとの設定(#46 の後半)は、
+ * 共通の設定は項目の名前をそのままキーにする。ホストごとの設定は、
  * `host.<アドレス>.<項目>`(例: `host.AA:BB:CC:DD:EE:FF.os`)のように、ホストのアドレスを含めたキーで同じファイルに保存する。
  * 値の型を変えるときは、読めない値を既定値として扱うようにし、キーの名前を変えない。
  */
@@ -46,6 +56,9 @@ internal object SettingsKeys {
     val MOUSE_SCROLL_DIRECTION = stringPreferencesKey("mouse_scroll_direction")
     val MOUSE_SHOW_BUTTONS = booleanPreferencesKey("mouse_show_buttons")
     val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+
+    fun hostOs(address: String) = stringPreferencesKey("host.$address.os")
+    fun hostKeyboardLayout(address: String) = stringPreferencesKey("host.$address.keyboard_layout")
 }
 
 /** 保存した値からマウスの設定を作る。保存していない・読めない項目は既定値にする。 */
@@ -79,4 +92,23 @@ internal fun Preferences.toAppSettings(): AppSettings {
 
 internal fun MutablePreferences.putAppSettings(settings: AppSettings) {
     this[SettingsKeys.KEEP_SCREEN_ON] = settings.keepScreenOn
+}
+
+/** 保存した値からホスト [address] の設定を作る。保存していない・読めない項目は既定値にする。 */
+internal fun Preferences.toHostSettings(address: String): HostSettings {
+    val default = HostSettings()
+    return HostSettings(
+        os = this[SettingsKeys.hostOs(address)]
+            ?.let { name -> HostOs.entries.firstOrNull { it.name == name } }
+            ?: default.os,
+        keyboardLayout = this[SettingsKeys.hostKeyboardLayout(address)]
+            ?.let { name -> KeyboardLayoutType.entries.firstOrNull { it.name == name } }
+            ?: default.keyboardLayout,
+    )
+}
+
+internal fun MutablePreferences.putHostSettings(address: String, settings: HostSettings) {
+    // enum は名前で保存する(並び順を変えても読めるように)
+    this[SettingsKeys.hostOs(address)] = settings.os.name
+    this[SettingsKeys.hostKeyboardLayout(address)] = settings.keyboardLayout.name
 }

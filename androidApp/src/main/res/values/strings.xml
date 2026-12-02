@@ -81,5 +81,21 @@
     <string name="settings_keep_screen_on">画面を点けたままにする</string>
     <string name="settings_keep_screen_on_note">マウス・キーボードの画面を開いている間。オフにすると、画面のスリープで接続が切れることがあります。</string>
     <string name="settings_section_connection">接続先</string>
+    <string name="settings_host_connected">接続中: %1$s</string>
+    <string name="settings_host_note">OS とキーボード配列は PC ごとに保存します。</string>
+    <string name="settings_host_os">PC の OS</string>
+    <string name="settings_host_os_windows">Windows</string>
+    <string name="settings_host_os_macos">macOS</string>
+    <string name="settings_host_os_other">その他</string>
+    <string name="settings_host_os_other_note">Linux・ChromeOS など(動作は保証しません)</string>
+    <string name="settings_keyboard_layout">PC のキーボード配列</string>
+    <string name="settings_keyboard_layout_us">US 配列</string>
+    <string name="settings_keyboard_layout_us_note">英語キーボード。@ は Shift + 2</string>
+    <string name="settings_keyboard_layout_jis">JIS 配列</string>
+    <string name="settings_keyboard_layout_jis_note">日本語キーボード。@ は P の右のキー</string>
+    <string name="disconnect_confirm_title">%1$s との接続を切りますか?</string>
+    <string name="disconnect_confirm_title_unknown">接続を切りますか?</string>
+    <string name="disconnect_confirm_body">接続先の選択画面に戻ります。次に起動したときも、この PC には自動で接続しません。この PC の設定は残ります。</string>
+    <string name="disconnect_confirm_ok">切断する</string>
     <string name="app_version">バージョン %1$s</string>
 </resources>
