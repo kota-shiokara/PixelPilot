@@ -41,12 +41,8 @@ fun AppRoot(controller: BluetoothHidController = koinInject()) {
             NavEntry(screen) {
                 when (screen) {
                     AppScreen.HOST_SELECT -> HostSelectRoute()
-                    AppScreen.MAIN -> MainScreen(
-                        onDisconnect = {
-                            controller.disconnect()
-                            backStack.resetTo(AppScreen.HOST_SELECT)
-                        },
-                    )
+                    // 切断は設定画面(SettingsViewModel)で行い、終わったらホスト選択へ戻す
+                    AppScreen.MAIN -> MainScreen(onDisconnect = { backStack.resetTo(AppScreen.HOST_SELECT) })
                 }
             }
         },

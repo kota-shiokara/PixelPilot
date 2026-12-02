@@ -52,7 +52,7 @@ enum class MainTab(val label: Int) {
  * - システムの「戻る」でアプリを終了しない(誤操作で接続が切れないように)。マウス以外のタブではマウスに戻る
  * - マウスの画面には、保存した設定(移動感度・スクロール方向・クリックボタンの表示)を渡す
  *
- * @param onDisconnect 接続を切って、接続先を選び直す
+ * @param onDisconnect 設定画面で切断した後に呼ぶ(接続先を選び直すため、ホスト選択へ戻す)
  */
 @Composable
 fun MainScreen(onDisconnect: () -> Unit, settingsViewModel: SettingsViewModel = koinViewModel()) {
