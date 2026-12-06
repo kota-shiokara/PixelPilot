@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- キーボード画面の文言。v2.0 は日本語のみ(docs/design/v2.0-standard.md 8.) -->
 <resources>
-    <string name="key_symbols">記号</string>
-    <string name="key_letters">abc</string>
-    <string name="key_symbols_description">記号の配列に切り替える</string>
-    <string name="key_letters_description">文字の配列に戻す</string>
+    <string name="key_page_symbols_description">数字と記号に切り替える</string>
+    <string name="key_page_more_symbols_description">ほかの記号に切り替える</string>
+    <string name="key_page_letters_description">英字に戻す</string>
     <string name="key_eisu">英数</string>
     <string name="key_kana">かな</string>
     <string name="key_hankaku_zenkaku">半/全</string>

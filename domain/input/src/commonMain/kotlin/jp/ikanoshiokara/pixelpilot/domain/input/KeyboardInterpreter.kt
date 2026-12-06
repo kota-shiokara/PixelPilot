@@ -33,7 +33,7 @@ enum class ModifierState {
  * UI から切り離したロジックで、画面はタッチをここに渡し、返ってきたイベントを InputTransport で送る。
  *
  * - 文字キー・特殊キーは、指が触れたら押下、離したら解放を送る(押しっぱなしでホストのキーリピートが効く)。[press] / [release]
- * - 記号は配列の (Usage, 修飾キー) を 1 回で打つ。[type]
+ * - 記号・数字は配列の (Usage, 修飾キー) を 1 回で打つ。Shift の状態によらず、その文字のとおりに打つ。[type]
  * - 修飾キーはトグル式。タップで [ModifierState.LATCHED](次のキーまで保持)、長押しで [ModifierState.LOCKED](固定)。
  *   - LATCHED の修飾キーは、次のキーの押下の直前に押し、そのキーの解放の直後に離す。
  *   - LOCKED の修飾キーは、固定した時点でホストに押し、固定を解いた時点で離す(Alt を固定して Tab を繰り返す、など)。
@@ -103,13 +103,24 @@ class KeyboardInterpreter {
     }
 
     /**
-     * 文字(記号)を 1 回打つ。[stroke] の修飾キーと LATCHED の修飾キーを押したまま、キーを押して離す。
-     * ホストに押したままの修飾キー(LOCKED など)は押し直さず、離しもしない。LATCHED の修飾キーはこれで OFF に戻る。
+     * 文字(記号・数字)を 1 回打つ。キーは文字を表すため、Shift の状態によらず [stroke] のとおりに打つ
+     * (Shift がオンでも `1` は `1` のまま。docs/design/v2.0-standard.md 5.2)。
+     *
+     * - [stroke] の修飾キーと、LATCHED の修飾キー(Shift を除く)を押したまま、キーを押して離す。
+     *   LATCHED の修飾キーは Shift も含めてこれで OFF に戻る(「次のキー」はこの文字)。
+     * - ホストに押したままの修飾キー(LOCKED など)は押し直さず、離しもしない。
+     *   ただし Shift を押したままで、[stroke] が Shift を使わない場合は、打つ間だけ Shift を離して押し直す。
      */
     fun type(stroke: KeyStroke): List<InputEvent.Key> {
-        val modifiers = LinkedHashSet(stroke.modifiers + consumeLatched())
+        val shift = ModifierKey.SHIFT.usage
+        val modifiers = LinkedHashSet(stroke.modifiers + (consumeLatched() - shift))
         modifiers.removeAll(heldModifiers)
-        return KeyStroke(stroke.usage, modifiers).toInputEvents()
+        val events = KeyStroke(stroke.usage, modifiers).toInputEvents()
+        return if (shift in heldModifiers && shift !in stroke.modifiers) {
+            listOf(InputEvent.Key(shift, pressed = false)) + events + InputEvent.Key(shift, pressed = true)
+        } else {
+            events
+        }
     }
 
     /**

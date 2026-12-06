@@ -160,7 +160,7 @@ internal fun HoldKey(
     )
 }
 
-/** タップで [onTap]、長押しで [onLongPress] を呼ぶキー(記号、修飾キー、配列の切り替えなど)。 */
+/** タップで [onTap]、長押しで [onLongPress] を呼ぶキー(記号、修飾キー、面の切り替えなど)。 */
 @Composable
 internal fun TapKey(
     label: String,

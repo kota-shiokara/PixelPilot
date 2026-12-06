@@ -9,26 +9,15 @@ import jp.ikanoshiokara.pixelpilot.model.settings.KeyboardLayoutType
  * HID は物理的なキーの位置を送るため、ホストの配列に合わせて文字をキーに変換する。
  * 例: `@` は US 配列では Shift + `2`(0x1F)、JIS 配列では `@` キー(0x2F)。
  *
- * - IME 入力・テキスト送信(v2.x): [strokeOf] で文字をキー操作に変換する。
- * - アプリ内のキー配列: [keyRows] と [labelOf] でホスト配列に合わせたキーを描き、[symbols] で記号の並びを出す。
+ * - アプリ内のキー配列: キーは文字を表し、押したときに [strokeOf] でホスト配列のキー操作に変換する。
+ *   キーの並びはホスト配列によらず共通(docs/design/v2.0-standard.md 5.2)。
+ * - IME 入力・テキスト送信(v2.x): 同じく [strokeOf] で文字をキー操作に変換する。
  *
  * 実装は [of] で取得する。
  */
 interface KeyboardLayout {
     /** 配列の種類。 */
     val type: KeyboardLayoutType
-
-    /**
-     * 文字を入力するキーの並び。上の段(数字の段)から順に、各段を左から右へ並べる。スペースは含めない。
-     * 入力切り替えのキー(JIS の半角/全角など)も含めない。それらは [imeKeys] にある。
-     */
-    val keyRows: List<List<Int>>
-
-    /**
-     * 記号(ASCII の英数字・空白以外の印字可能文字)の並び。[keyRows] のキー順に、各キーの Shift なし → Shift ありの順。
-     * アプリ内のキー配列の「記号」で、ホスト配列と同じ並びで記号を出すのに使う。どの文字も [strokeOf] で入力できる。
-     */
-    val symbols: List<Char>
 
     /**
      * 配列に固有の、入力切り替えのキーの Usage。左から右の順。
@@ -41,9 +30,6 @@ interface KeyboardLayout {
     /** 文字を (Usage, 修飾キー) に変換する。配列で入力できない文字は null。改行(`\n`)は Enter、タブ(`\t`)は Tab。 */
     fun strokeOf(c: Char): KeyStroke?
 
-    /** [keyRows] にあるキーの刻印。それ以外のキーは null。 */
-    fun labelOf(usage: Int): KeyLabel?
-
     companion object {
         /** [type] の配列を返す。 */
         fun of(type: KeyboardLayoutType): KeyboardLayout = when (type) {
@@ -54,41 +40,23 @@ interface KeyboardLayout {
 }
 
 /**
- * キーの刻印。アプリ内のキー配列のラベルに使う。
- *
- * 英字は [normal] が小文字、[shifted] が大文字。Caps Lock の状態による切り替えは表示側で行う。
- *
- * @property normal Shift なしで入力される文字の表示。
- * @property shifted Shift ありで入力される文字の表示。何も入力されないキー(JIS の `0` など)は null。
- */
-data class KeyLabel(val normal: String, val shifted: String?)
-
-/**
  * 1 つのキーの定義。
  *
  * @property normal Shift なしで入力される文字。[strokeOf] の対象にしない場合は null。
  * @property shifted Shift ありで入力される文字。無い場合は null。
- * @property label 刻印。入力される文字と表示が異なるキー(JIS の `¥`)で指定する。
  */
 private class KeyDef(
     val usage: Int,
     val normal: Char?,
     val shifted: Char?,
-    label: KeyLabel? = null,
-) {
-    val label: KeyLabel = label ?: KeyLabel(requireNotNull(normal) { "刻印が無い" }.toString(), shifted?.toString())
-}
+)
 
-/** [KeyDef] の表から [KeyboardLayout] を作る。 */
+/** [KeyDef] の表(物理キーの並び。上の段から、各段を左から右へ)から [KeyboardLayout] を作る。 */
 private abstract class TableKeyboardLayout(
     override val type: KeyboardLayoutType,
     rows: List<List<KeyDef>>,
     override val imeKeys: List<Int>,
 ) : KeyboardLayout {
-    override val keyRows: List<List<Int>> = rows.map { row -> row.map { it.usage } }
-
-    private val labels: Map<Int, KeyLabel> = rows.flatten().associate { it.usage to it.label }
-
     private val strokes: Map<Char, KeyStroke> = buildMap {
         rows.flatten().forEach { key ->
             key.normal?.let { putUnique(it, KeyStroke.plain(key.usage)) }
@@ -99,13 +67,7 @@ private abstract class TableKeyboardLayout(
         putUnique('\t', KeyStroke.plain(KeyboardUsage.TAB))
     }
 
-    override val symbols: List<Char> = rows.flatten()
-        .flatMap { listOfNotNull(it.normal, it.shifted) }
-        .filter { !it.isLetterOrDigit() }
-
     override fun strokeOf(c: Char): KeyStroke? = strokes[c]
-
-    override fun labelOf(usage: Int): KeyLabel? = labels[usage]
 
     private fun MutableMap<Char, KeyStroke>.putUnique(c: Char, stroke: KeyStroke) {
         check(put(c, stroke) == null) { "$type 配列で '$c' が複数のキーに割り当てられている" }
@@ -166,7 +128,7 @@ private object JisKeyboardLayout : TableKeyboardLayout(
         digits("!\"#$%&'() ") + listOf(
             KeyDef(KeyboardUsage.MINUS, '-', '='),
             KeyDef(KeyboardUsage.EQUAL, '^', '~'),
-            KeyDef(KeyboardUsage.INTERNATIONAL_3, null, '|', label = KeyLabel("¥", "|")),
+            KeyDef(KeyboardUsage.INTERNATIONAL_3, null, '|'), // ¥ キー
         ),
         letters("qwertyuiop") + listOf(
             KeyDef(KeyboardUsage.LEFT_BRACKET, '@', '`'),
