@@ -32,8 +32,6 @@ import androidx.compose.ui.unit.dp
 import jp.ikanoshiokara.pixelpilot.android.R
 import jp.ikanoshiokara.pixelpilot.android.settings.SettingsScreen
 import jp.ikanoshiokara.pixelpilot.android.settings.SettingsViewModel
-import jp.ikanoshiokara.pixelpilot.model.settings.HostOs
-import jp.ikanoshiokara.pixelpilot.model.settings.KeyboardLayoutType
 import jp.ikanoshiokara.pixelpilot.view.common.PixelPilotColors
 import jp.ikanoshiokara.pixelpilot.view.keyboard.KeyboardScreen
 import jp.ikanoshiokara.pixelpilot.view.mouse.MouseScreen
@@ -52,6 +50,7 @@ enum class MainTab(val label: Int) {
  * - 開いている間は画面を点けたままにする(7.3)。設定でオフにできる(既定: オン)
  * - システムの「戻る」でアプリを終了しない(誤操作で接続が切れないように)。マウス以外のタブではマウスに戻る
  * - マウスの画面には、保存した設定(移動感度・スクロール方向・クリックボタンの表示)を渡す
+ * - キーボードの画面には、接続中のホストの設定(OS・キーボード配列)を渡す
  *
  * @param onDisconnect 設定画面で切断した後に呼ぶ(接続先を選び直すため、ホスト選択へ戻す)
  */
@@ -60,6 +59,7 @@ fun MainScreen(onDisconnect: () -> Unit, settingsViewModel: SettingsViewModel = 
     var tab by rememberSaveable { mutableStateOf(MainTab.MOUSE) }
     val mouseSettings by settingsViewModel.mouseSettings.collectAsState()
     val appSettings by settingsViewModel.appSettings.collectAsState()
+    val hostSettings by settingsViewModel.hostSettings.collectAsState()
 
     BackHandler {
         if (tab != MainTab.MOUSE) tab = MainTab.MOUSE
@@ -70,8 +70,7 @@ fun MainScreen(onDisconnect: () -> Unit, settingsViewModel: SettingsViewModel = 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 MainTab.MOUSE -> MouseScreen(settings = mouseSettings)
-                // ホストごとの設定(#46)につなぐ。それまでは固定の既定値で動かす
-                MainTab.KEYBOARD -> KeyboardScreen(hostOs = HostOs.WINDOWS, layoutType = KeyboardLayoutType.US)
+                MainTab.KEYBOARD -> KeyboardScreen(hostOs = hostSettings.os, layoutType = hostSettings.keyboardLayout)
                 MainTab.SETTINGS -> SettingsScreen(viewModel = settingsViewModel, onDisconnect = onDisconnect)
             }
         }
