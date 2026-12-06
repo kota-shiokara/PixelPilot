@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- キーボード画面の文言。v2.0 は日本語のみ(docs/design/v2.0-standard.md 8.) -->
+<resources>
+    <string name="key_symbols">記号</string>
+    <string name="key_letters">abc</string>
+    <string name="key_symbols_description">記号の配列に切り替える</string>
+    <string name="key_letters_description">文字の配列に戻す</string>
+    <string name="key_eisu">英数</string>
+    <string name="key_kana">かな</string>
+    <string name="key_hankaku_zenkaku">半/全</string>
+    <string name="key_hankaku_zenkaku_description">半角/全角</string>
+    <string name="key_muhenkan">無変換</string>
+    <string name="key_henkan">変換</string>
+    <string name="key_space">スペース</string>
+    <string name="key_backspace_description">バックスペース</string>
+    <string name="key_enter_description">Enter(改行)</string>
+    <string name="key_left_description">左矢印</string>
+    <string name="key_up_description">上矢印</string>
+    <string name="key_down_description">下矢印</string>
+    <string name="key_right_description">右矢印</string>
+    <string name="key_caps_lock_on">Caps Lock: オン</string>
+    <string name="key_caps_lock_off">Caps Lock: オフ</string>
+    <string name="modifier_latched">次のキーまでオン</string>
+    <string name="modifier_locked">固定</string>
+    <string name="modifier_off">オフ</string>
+</resources>

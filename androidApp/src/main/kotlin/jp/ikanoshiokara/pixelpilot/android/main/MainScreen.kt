@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -34,7 +32,10 @@ import androidx.compose.ui.unit.dp
 import jp.ikanoshiokara.pixelpilot.android.R
 import jp.ikanoshiokara.pixelpilot.android.settings.SettingsScreen
 import jp.ikanoshiokara.pixelpilot.android.settings.SettingsViewModel
+import jp.ikanoshiokara.pixelpilot.model.settings.HostOs
+import jp.ikanoshiokara.pixelpilot.model.settings.KeyboardLayoutType
 import jp.ikanoshiokara.pixelpilot.view.common.PixelPilotColors
+import jp.ikanoshiokara.pixelpilot.view.keyboard.KeyboardScreen
 import jp.ikanoshiokara.pixelpilot.view.mouse.MouseScreen
 import org.koin.androidx.compose.koinViewModel
 
@@ -69,7 +70,8 @@ fun MainScreen(onDisconnect: () -> Unit, settingsViewModel: SettingsViewModel = 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 MainTab.MOUSE -> MouseScreen(settings = mouseSettings)
-                MainTab.KEYBOARD -> Placeholder(stringResource(R.string.keyboard_coming))
+                // ホストごとの設定(#46)につなぐ。それまでは固定の既定値で動かす
+                MainTab.KEYBOARD -> KeyboardScreen(hostOs = HostOs.WINDOWS, layoutType = KeyboardLayoutType.US)
                 MainTab.SETTINGS -> SettingsScreen(viewModel = settingsViewModel, onDisconnect = onDisconnect)
             }
         }
@@ -106,13 +108,6 @@ private fun TabBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun Placeholder(text: String) {
-    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Text(text = text, style = MaterialTheme.typography.bodyLarge, color = PixelPilotColors.OnSurfaceMuted)
     }
 }
 

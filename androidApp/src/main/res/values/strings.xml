@@ -64,7 +64,6 @@
     <string name="tab_mouse">マウス</string>
     <string name="tab_keyboard">キーボード</string>
     <string name="tab_settings">設定</string>
-    <string name="keyboard_coming">キーボードは今後のバージョンで追加します。</string>
 
     <string name="settings_title">設定</string>
     <string name="settings_section_mouse">マウス</string>
