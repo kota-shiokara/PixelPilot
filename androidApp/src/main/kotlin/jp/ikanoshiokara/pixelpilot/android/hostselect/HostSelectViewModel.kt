@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  */
 class HostSelectViewModel(
     private val controller: BluetoothHidController,
-    hostRepository: HostRepository,
+    private val hostRepository: HostRepository,
 ) : ViewModel() {
     private val pairedHosts = MutableStateFlow<List<HostDevice>>(emptyList())
     private val permissionBlocked = MutableStateFlow(false)
@@ -79,9 +79,13 @@ class HostSelectViewModel(
         controller.connect(host)
     }
 
-    /** 接続を切って、接続先を選び直す。再接続はしない。 */
+    /**
+     * 接続を切って、接続先を選び直す。再接続はしない。
+     * 前回のホストも消し、バックグラウンドから戻ったときに自動で接続しないようにする(SettingsViewModel.disconnect と同じ)。
+     */
     fun disconnect() {
         controller.disconnect()
+        viewModelScope.launch { hostRepository.clearLastHost() }
     }
 
     /** エラーの後の「もう一度」。登録に失敗した場合は登録からやり直し、それ以外は前回のホストへ接続し直す。 */
