@@ -88,7 +88,7 @@ internal fun keyboardRows(page: KeyboardPage, hostOs: HostOs, layout: KeyboardLa
         )
         KeyboardPage.SYMBOLS -> listOf(
             characters("1234567890"),
-            characters("@#$_&-+()/"),
+            characters("@#\$_&-+()/"),
             listOf(KeyCell(KeySpec.PageSwitch(KeyboardPage.MORE_SYMBOLS), WIDE_KEY)) +
                 characters("*\"':;!?") +
                 KeyCell(KeySpec.Backspace, WIDE_KEY),
