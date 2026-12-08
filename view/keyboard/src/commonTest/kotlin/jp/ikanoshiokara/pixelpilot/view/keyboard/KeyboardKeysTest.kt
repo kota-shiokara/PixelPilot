@@ -160,21 +160,34 @@ class KeyboardKeysTest {
         assertEquals(5f, row.single { it.key == KeySpec.Space }.width, 0.001f)
     }
 
-    /** 英字の面の最下段: JIS 配列の Windows は入力切り替えのキー 4 つを置き、幅に収めるため「,」「.」を省く。 */
+    /** 英字の面の最下段: JIS 配列の Windows は半角/全角とかなを置き、「,」「.」も残す(無変換・変換は置かない)。 */
     @Test
     fun jisWindowsLettersBottomRow() {
-        assertEquals(
-            listOf(
-                KeySpec.PageSwitch(KeyboardPage.SYMBOLS),
-                KeySpec.Ime(KeyboardUsage.GRAVE),
-                KeySpec.Ime(KeyboardUsage.INTERNATIONAL_5),
-                KeySpec.Space,
-                KeySpec.Ime(KeyboardUsage.INTERNATIONAL_4),
-                KeySpec.Ime(KeyboardUsage.INTERNATIONAL_2),
-                KeySpec.Enter,
-            ),
-            rows(KeyboardPage.LETTERS, HostOs.WINDOWS, jis).last().keys(),
-        )
+        HostOs.entries.filter { it != HostOs.MACOS }.forEach { os ->
+            assertEquals(
+                listOf(
+                    KeySpec.PageSwitch(KeyboardPage.SYMBOLS),
+                    KeySpec.Ime(KeyboardUsage.GRAVE),
+                    KeySpec.Character(','),
+                    KeySpec.Space,
+                    KeySpec.Character('.'),
+                    KeySpec.Ime(KeyboardUsage.INTERNATIONAL_2),
+                    KeySpec.Enter,
+                ),
+                rows(KeyboardPage.LETTERS, os, jis).last().keys(),
+                "$os",
+            )
+        }
+    }
+
+    /** 英字の面の最下段には、どの組み合わせでも「,」「.」を置く。 */
+    @Test
+    fun lettersBottomRowAlwaysHasCommaAndPeriod() {
+        combinations.forEach { (os, layout) ->
+            val keys = rows(KeyboardPage.LETTERS, os, layout).last().keys()
+            assertTrue(KeySpec.Character(',') in keys, "$os ${layout.type}")
+            assertTrue(KeySpec.Character('.') in keys, "$os ${layout.type}")
+        }
     }
 
     /** 数字・記号の面の最下段は入力切り替えのキーを置かず、どの組み合わせでも ABC / , / スペース / . / Enter。 */
@@ -201,13 +214,16 @@ class KeyboardKeysTest {
         assertEquals(expected, imeKeysAroundSpace(HostOs.MACOS, jis))
     }
 
-    /** macOS 以外では配列の入力切り替えのキーを左右に半分ずつ置く。US 配列には無い。 */
+    /** macOS 以外では配列の入力切り替えのキーのうち、半角/全角を左、かなを右に置く。US 配列には無い。 */
     @Test
     fun otherOsPutsLayoutImeKeysAroundSpace() {
         assertEquals(
-            listOf(KeyboardUsage.GRAVE, KeyboardUsage.INTERNATIONAL_5) to
-                listOf(KeyboardUsage.INTERNATIONAL_4, KeyboardUsage.INTERNATIONAL_2),
+            listOf(KeyboardUsage.GRAVE) to listOf(KeyboardUsage.INTERNATIONAL_2),
             imeKeysAroundSpace(HostOs.WINDOWS, jis),
+        )
+        assertEquals(
+            listOf(KeyboardUsage.GRAVE) to listOf(KeyboardUsage.INTERNATIONAL_2),
+            imeKeysAroundSpace(HostOs.OTHER, jis),
         )
         assertEquals(emptyList<Int>() to emptyList(), imeKeysAroundSpace(HostOs.WINDOWS, us))
         assertEquals(emptyList<Int>() to emptyList(), imeKeysAroundSpace(HostOs.OTHER, us))

@@ -61,9 +61,6 @@ internal const val CHARACTER_ROW_COUNT = 3
 /** Shift・バックスペース・面の切り替え・Enter の幅。 */
 private const val WIDE_KEY = 1.5f
 
-/** 最下段で、スペースの左右に入力切り替えのキーと「,」「.」を両方置ける、入力切り替えのキーの数の上限。 */
-private const val MAX_IME_KEYS_WITH_PUNCTUATION = 2
-
 /** 「=\<」の面の 3 段目の記号(Gboard と同じく、面の切り替えとバックスペースの間に置く)。 */
 private const val MORE_SYMBOLS_THIRD_ROW = "%<>"
 
@@ -74,8 +71,7 @@ private const val MORE_SYMBOLS_THIRD_ROW = "%<>"
  * - 数字・記号: `1234567890` / `@#$_&-+()/` / =\< `*"':;!?` ⌫ / ABC , スペース . ↵
  * - 記号の 2 ページ目: `1234567890` / `` ~`|\^={}[] `` / ?123 `%<>` ⌫ / ABC , スペース . ↵
  *
- * 入力切り替えのキーは文字の面にだけ置く([imeKeysAroundSpace])。3 つ以上ある場合(JIS 配列の Windows など)は、
- * 幅に収めるため文字の面の「,」「.」を省く(数字・記号の面の最下段にある)。
+ * 入力切り替えのキーは文字の面にだけ、スペースの左右に 1 つずつまで置く([imeKeysAroundSpace])。
  * 印字可能な ASCII はすべて、どれかの面から入力できる(英字の大文字は Shift で入力する)。
  */
 internal fun keyboardRows(page: KeyboardPage, hostOs: HostOs, layout: KeyboardLayout): List<List<KeyCell>> =
@@ -108,9 +104,8 @@ internal fun keyboardRows(page: KeyboardPage, hostOs: HostOs, layout: KeyboardLa
 /** 文字の面の最下段: ?123 / (入力切り替え) / , / スペース / . / (入力切り替え) / Enter。スペースが残りの幅を取る。 */
 private fun lettersBottomRow(hostOs: HostOs, layout: KeyboardLayout): List<KeyCell> {
     val (left, right) = imeKeysAroundSpace(hostOs, layout)
-    val withPunctuation = left.size + right.size <= MAX_IME_KEYS_WITH_PUNCTUATION
-    val leftCells = left.map { KeyCell(KeySpec.Ime(it)) } + if (withPunctuation) characters(",") else emptyList()
-    val rightCells = (if (withPunctuation) characters(".") else emptyList()) + right.map { KeyCell(KeySpec.Ime(it)) }
+    val leftCells = left.map { KeyCell(KeySpec.Ime(it)) } + characters(",")
+    val rightCells = characters(".") + right.map { KeyCell(KeySpec.Ime(it)) }
     return bottomRow(KeyboardPage.SYMBOLS, leftCells, rightCells)
 }
 
@@ -131,7 +126,9 @@ private fun characters(chars: String, width: Float = 1f): List<KeyCell> =
  * 最下段のスペースの左右に置く、入力切り替えのキー(docs/design/v2.0-standard.md 5.1、5.2)。
  *
  * - macOS: 左に英数(LANG2)、右にかな(LANG1)。配列(US / JIS)によらない
- * - それ以外: 配列の [KeyboardLayout.imeKeys] を左右に半分ずつ(JIS: 半角/全角・無変換 | 変換・かな、US: なし)
+ * - それ以外: 配列の [KeyboardLayout.imeKeys] のうち [LETTERS_PAGE_IME_KEYS] を左右に 1 つずつ
+ *   (JIS: 半角/全角 | かな、US: なし)。Windows の日本語 IME は半角/全角だけで切り替えられるため、
+ *   無変換・変換は文字の面に置かない(幅に収めて「,」「.」を残すため)
  *
  * @return スペースの左に置くキーと、右に置くキーの Usage(それぞれ左から右の順)。
  */
@@ -139,9 +136,13 @@ internal fun imeKeysAroundSpace(hostOs: HostOs, layout: KeyboardLayout): Pair<Li
     if (hostOs == HostOs.MACOS) {
         listOf(KeyboardUsage.LANG_2) to listOf(KeyboardUsage.LANG_1)
     } else {
-        val half = layout.imeKeys.size / 2
-        layout.imeKeys.take(half) to layout.imeKeys.drop(half)
+        val keys = layout.imeKeys.filter { it in LETTERS_PAGE_IME_KEYS }
+        val half = keys.size / 2
+        keys.take(half) to keys.drop(half)
     }
+
+/** macOS 以外で、文字の面に置く入力切り替えのキー。半角/全角(0x35)とかな(International2)。 */
+private val LETTERS_PAGE_IME_KEYS: Set<Int> = setOf(KeyboardUsage.GRAVE, KeyboardUsage.INTERNATIONAL_2)
 
 /** [KeyboardPage] を切り替えるキーの刻印。 */
 internal fun pageSwitchLabel(target: KeyboardPage): String = when (target) {

@@ -31,9 +31,7 @@ import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.key_eisu
 import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.key_enter_description
 import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.key_hankaku_zenkaku
 import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.key_hankaku_zenkaku_description
-import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.key_henkan
 import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.key_kana
-import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.key_muhenkan
 import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.key_page_letters_description
 import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.key_page_more_symbols_description
 import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.key_page_symbols_description
@@ -58,7 +56,7 @@ private val BOTTOM_ROW_HEIGHT = 52.dp
  * - 文字の面の ⇧ は特殊キーの列の Shift と同じもの。タップで次のキーまで、ダブルタップか長押しで固定
  * - 英字の刻印は、Shift とホストの Caps Lock の LED に合わせて大文字・小文字を切り替える
  * - 文字の面の最下段のスペースの左右には、macOS なら英数 / かな、それ以外なら配列の入力切り替えのキー
- *   (JIS: 半角/全角・無変換・変換・かな)を置く
+ *   (JIS: 半角/全角・かな)を置く
  * - 画面から外れる(タブを切り替える)と、押しているキーと修飾キーをすべて離す
  *
  * @param hostOs ホストの OS。修飾キーのラベルと、英数 / かなキーを出すかを決める。
@@ -239,8 +237,6 @@ private fun imeKeyLabel(usage: Int): Pair<StringResource, StringResource?>? = wh
     KeyboardUsage.LANG_2 -> Res.string.key_eisu to null
     KeyboardUsage.LANG_1 -> Res.string.key_kana to null
     KeyboardUsage.GRAVE -> Res.string.key_hankaku_zenkaku to Res.string.key_hankaku_zenkaku_description
-    KeyboardUsage.INTERNATIONAL_5 -> Res.string.key_muhenkan to null
-    KeyboardUsage.INTERNATIONAL_4 -> Res.string.key_henkan to null
     KeyboardUsage.INTERNATIONAL_2 -> Res.string.key_kana to null
     else -> null
 }

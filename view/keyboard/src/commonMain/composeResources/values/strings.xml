@@ -8,8 +8,6 @@
     <string name="key_kana">かな</string>
     <string name="key_hankaku_zenkaku">半/全</string>
     <string name="key_hankaku_zenkaku_description">半角/全角</string>
-    <string name="key_muhenkan">無変換</string>
-    <string name="key_henkan">変換</string>
     <string name="key_space">スペース</string>
     <string name="key_backspace_description">バックスペース</string>
     <string name="key_enter_description">Enter(改行)</string>
