@@ -195,6 +195,40 @@ class KeyboardInterpreterTest {
         assertEquals(ModifierState.LOCKED, interpreter.stateOf(ModifierKey.SHIFT))
     }
 
+    /** 文字は Shift の状態によらず、その文字のとおりに打つ。次のキーまでの Shift は使わずにオフに戻す。 */
+    @Test
+    fun typeIgnoresLatchedShift() {
+        val one = KeyStroke.plain(KeyboardUsage.DIGIT_1)
+        interpreter.tapModifier(ModifierKey.SHIFT)
+        interpreter.tapModifier(ModifierKey.CONTROL)
+        assertEquals(
+            listOf(down(ctrl), down(KeyboardUsage.DIGIT_1), up(KeyboardUsage.DIGIT_1), up(ctrl)),
+            interpreter.type(one),
+        )
+        assertEquals(ModifierState.OFF, interpreter.stateOf(ModifierKey.SHIFT))
+        assertEquals(ModifierState.OFF, interpreter.stateOf(ModifierKey.CONTROL))
+
+        // Shift を使う文字は、次のキーまでの Shift があってもなくても Shift を 1 回だけ押す
+        interpreter.tapModifier(ModifierKey.SHIFT)
+        assertEquals(
+            listOf(down(shift), down(KeyboardUsage.DIGIT_2), up(KeyboardUsage.DIGIT_2), up(shift)),
+            interpreter.type(KeyStroke.shifted(KeyboardUsage.DIGIT_2)),
+        )
+    }
+
+    /** Shift を固定していても、Shift を使わない文字は打つ間だけ Shift を離して押し直す。 */
+    @Test
+    fun typeReleasesLockedShiftForUnshiftedCharacter() {
+        interpreter.longPressModifier(ModifierKey.SHIFT)
+        assertEquals(
+            listOf(up(shift), down(KeyboardUsage.DIGIT_1), up(KeyboardUsage.DIGIT_1), down(shift)),
+            interpreter.type(KeyStroke.plain(KeyboardUsage.DIGIT_1)),
+        )
+        assertEquals(ModifierState.LOCKED, interpreter.stateOf(ModifierKey.SHIFT))
+        // 固定を解くと Shift を離す(押し直した Shift が残らない)
+        assertEquals(listOf(up(shift)), interpreter.tapModifier(ModifierKey.SHIFT))
+    }
+
     /** 取り消すと押しているキーと修飾キーをすべて離してオフに戻す。 */
     @Test
     fun cancelReleasesEverythingAndResets() {

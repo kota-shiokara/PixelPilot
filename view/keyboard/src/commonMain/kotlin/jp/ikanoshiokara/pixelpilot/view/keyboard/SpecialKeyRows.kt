@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import jp.ikanoshiokara.pixelpilot.domain.input.ModifierKey
@@ -28,6 +30,7 @@ import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.modifier_latched
 import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.modifier_locked
 import jp.ikanoshiokara.pixelpilot.view.keyboard.resources.modifier_off
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.TimeSource
 
 /** 特殊キー・修飾キーの 1 段の高さ。 */
 private val ROW_HEIGHT = 40.dp
@@ -115,14 +118,34 @@ private fun KeyRow(content: @Composable RowScope.() -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().height(ROW_HEIGHT), content = content)
 }
 
-/** トグル式の修飾キー。タップで次のキーまでオン、長押しで固定。 */
+/**
+ * トグル式の修飾キー。タップで次のキーまでオン、長押しで固定。
+ *
+ * @param label 刻印。null ならホストの OS に合わせる([modifierLabel])。
+ * @param lockOnDoubleTap 続けて 2 回タップしても固定する(Gboard の Shift と同じ操作。文字の面の ⇧ で使う)。
+ */
 @Composable
-private fun ModifierToggleKey(key: ModifierKey, hostOs: HostOs, controller: KeyboardController, modifier: Modifier) {
+internal fun ModifierToggleKey(
+    key: ModifierKey,
+    hostOs: HostOs,
+    controller: KeyboardController,
+    modifier: Modifier,
+    label: String? = null,
+    lockOnDoubleTap: Boolean = false,
+    fontSize: TextUnit = if (hostOs == HostOs.MACOS) 16.sp else 12.sp,
+) {
     val haptic = LocalHapticFeedback.current
     val state = controller.modifiers[key] ?: ModifierState.OFF
-    val (label, description) = modifierLabel(key, hostOs)
+    val (osLabel, description) = modifierLabel(key, hostOs)
+    val doubleTap = remember { DoubleTapDetector() }
+    val clock = remember { TimeSource.Monotonic.markNow() }
+    val lock = {
+        // 固定・固定の解除は見落としやすいので、振動で知らせる
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        controller.longPressModifier(key)
+    }
     TapKey(
-        label = label,
+        label = label ?: osLabel,
         description = description,
         state = stringResource(
             when (state) {
@@ -136,13 +159,13 @@ private fun ModifierToggleKey(key: ModifierKey, hostOs: HostOs, controller: Keyb
             ModifierState.LATCHED -> KeyTone.LATCHED
             ModifierState.LOCKED -> KeyTone.LOCKED
         },
-        fontSize = if (hostOs == HostOs.MACOS) 16.sp else 12.sp,
-        onTap = { controller.tapModifier(key) },
-        onLongPress = {
-            // 固定・固定の解除は見落としやすいので、振動で知らせる
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            controller.longPressModifier(key)
+        fontSize = fontSize,
+        onTap = {
+            // 1 回目のタップで「次のキーまで」になっているので、2 回目のタップで固定にする
+            val isDoubleTap = lockOnDoubleTap && doubleTap.onTap(clock.elapsedNow().inWholeMilliseconds)
+            if (isDoubleTap && controller.modifiers[key] == ModifierState.LATCHED) lock() else controller.tapModifier(key)
         },
+        onLongPress = lock,
         modifier = modifier,
     )
 }

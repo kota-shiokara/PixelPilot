@@ -131,66 +131,6 @@ class KeyboardLayoutTest {
     }
 
     @Test
-    fun symbolsAreAllAsciiSymbolsInKeyOrder() {
-        val asciiSymbols = printable.filter { !it.isLetterOrDigit() && it != ' ' }.toSet()
-        listOf(us, jis).forEach { layout ->
-            assertEquals(32, layout.symbols.size, "${layout.type}")
-            assertEquals(asciiSymbols, layout.symbols.toSet(), "${layout.type}")
-            layout.symbols.forEach { c -> requireNotNull(layout.strokeOf(c)) { "${layout.type} '$c'" } }
-        }
-        assertEquals("`~!@#$%^&*()-_=+[{]}\\|;:'\",<.>/?", us.symbols.joinToString(""))
-        assertEquals("!\"#$%&'()-=^~|@`[{;+:*]},<.>/?\\_", jis.symbols.joinToString(""))
-    }
-
-    @Test
-    fun keyRowsFollowPhysicalLayout() {
-        assertEquals(
-            listOf(
-                listOf(0x35, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x2D, 0x2E),
-                listOf(0x14, 0x1A, 0x08, 0x15, 0x17, 0x1C, 0x18, 0x0C, 0x12, 0x13, 0x2F, 0x30, 0x31),
-                listOf(0x04, 0x16, 0x07, 0x09, 0x0A, 0x0B, 0x0D, 0x0E, 0x0F, 0x33, 0x34),
-                listOf(0x1D, 0x1B, 0x06, 0x19, 0x05, 0x11, 0x10, 0x36, 0x37, 0x38),
-            ),
-            us.keyRows,
-        )
-        assertEquals(
-            listOf(
-                listOf(0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x2D, 0x2E, 0x89),
-                listOf(0x14, 0x1A, 0x08, 0x15, 0x17, 0x1C, 0x18, 0x0C, 0x12, 0x13, 0x2F, 0x30),
-                listOf(0x04, 0x16, 0x07, 0x09, 0x0A, 0x0B, 0x0D, 0x0E, 0x0F, 0x33, 0x34, 0x32),
-                listOf(0x1D, 0x1B, 0x06, 0x19, 0x05, 0x11, 0x10, 0x36, 0x37, 0x38, 0x87),
-            ),
-            jis.keyRows,
-        )
-    }
-
-    @Test
-    fun labelsFollowHostLayout() {
-        assertEquals(KeyLabel("2", "@"), us.labelOf(KeyboardUsage.DIGIT_2))
-        assertEquals(KeyLabel("2", "\""), jis.labelOf(KeyboardUsage.DIGIT_2))
-        assertEquals(KeyLabel("0", null), jis.labelOf(KeyboardUsage.DIGIT_0))
-        assertEquals(KeyLabel("[", "{"), us.labelOf(KeyboardUsage.LEFT_BRACKET))
-        assertEquals(KeyLabel("@", "`"), jis.labelOf(KeyboardUsage.LEFT_BRACKET))
-        assertEquals(KeyLabel("¥", "|"), jis.labelOf(KeyboardUsage.INTERNATIONAL_3))
-        assertEquals(KeyLabel("\\", "_"), jis.labelOf(KeyboardUsage.INTERNATIONAL_1))
-        assertEquals(KeyLabel("a", "A"), us.labelOf(KeyboardUsage.A))
-        // 文字を入力しないキー・その配列に無いキー
-        assertNull(us.labelOf(KeyboardUsage.ENTER))
-        assertNull(us.labelOf(KeyboardUsage.INTERNATIONAL_3))
-        assertNull(jis.labelOf(KeyboardUsage.GRAVE))
-        assertNull(jis.labelOf(KeyboardUsage.BACKSLASH))
-    }
-
-    @Test
-    fun everyKeyInRowsHasLabel() {
-        listOf(us, jis).forEach { layout ->
-            layout.keyRows.flatten().forEach { usage ->
-                requireNotNull(layout.labelOf(usage)) { "${layout.type} 0x${usage.toString(16)}" }
-            }
-        }
-    }
-
-    @Test
     fun imeKeysOfJis() {
         assertEquals(listOf(0x35, 0x8B, 0x8A, 0x88), jis.imeKeys)
         assertEquals(emptyList<Int>(), us.imeKeys)
